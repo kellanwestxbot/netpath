@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NetPath: learn networking</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NetPath">
+<meta name="theme-color" content="#080d1c">
+<style>
+:root{--c:#7c8cff;--bg:#080d1c;--ink:#eef2ff;--mut:#9aa6c7;--line:rgba(255,255,255,.13);--glass:rgba(255,255,255,.07)}
+body.lt{--bg:#f2f4ff;--ink:#141a33;--mut:#566086;--line:rgba(20,26,51,.14);--glass:rgba(255,255,255,.85)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;background:radial-gradient(800px 520px at 85% -8%,color-mix(in srgb,var(--c) 38%,transparent),transparent),radial-gradient(640px 480px at -10% 105%,color-mix(in srgb,var(--c) 26%,transparent),transparent),var(--bg);background-attachment:fixed}
+.top{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line);font-weight:800}
+#stats{display:flex;gap:6px}
+.pill{padding:4px 10px;border-radius:999px;background:var(--glass);border:1px solid var(--line);font-size:.8rem;font-weight:700}
+.pill.hr{color:#fb7185}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px 110px}
+#app>*{animation:rise .28s both}
+h1{font-size:1.55rem;line-height:1.2;margin:8px 0 6px;letter-spacing:-.3px}
+p{margin:8px 0}.mut{color:var(--mut)}
+.path{display:flex;flex-direction:column;gap:22px;padding:18px 0 30px}
+.node{display:flex;align-items:center;gap:14px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.dot{width:70px;height:70px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:1.3rem;background:linear-gradient(145deg,var(--c),color-mix(in srgb,var(--c) 50%,#000));box-shadow:0 10px 28px color-mix(in srgb,var(--c) 50%,transparent),inset 0 2px 0 rgba(255,255,255,.35);transition:transform .18s;flex:none}
+.node:hover .dot{transform:scale(1.07) rotate(-3deg)}
+.node:active .dot{transform:scale(.92)}
+.node.cur .dot{animation:pulse 1.8s infinite}
+.node.lock{cursor:not-allowed;opacity:.55}
+.node.lock .dot{background:var(--glass);box-shadow:none;color:var(--mut);border:1px solid var(--line)}
+.lab b{display:block}.lab small{color:var(--mut)}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:18px;margin:12px 0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.opt{display:block;width:100%;text-align:left;margin:10px 0;padding:15px;border:1px solid var(--line);border-radius:18px;background:var(--glass);font:inherit;color:inherit;cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
+.opt:hover{border-color:var(--c);transform:translateY(-2px)}
+.opt:active{transform:scale(.98)}
+.opt.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,transparent)}
+.opt.ok{border-color:#34d399;background:rgba(52,211,153,.18);animation:pop .35s}
+.opt.bad{border-color:#fb7185;background:rgba(251,113,133,.18);animation:shake .35s}
+.btn{display:block;width:100%;padding:15px;border:0;border-radius:18px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 60%,#fff));color:#fff;font:inherit;font-weight:800;cursor:pointer;margin-top:14px;box-shadow:0 10px 26px color-mix(in srgb,var(--c) 40%,transparent);transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.btn.alt{background:var(--glass);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.bar{height:12px;background:var(--glass);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 55%,#fff));border-radius:8px;transition:width .4s}
+.fb{padding:13px 15px;border-radius:16px;margin-top:12px;animation:pop .3s}
+.fb.ok{background:rgba(52,211,153,.16);border:1px solid #34d399}
+.fb.bad{background:rgba(251,113,133,.16);border:1px solid #fb7185}
+.link{background:none;border:0;color:var(--mut);font:inherit;text-decoration:underline;cursor:pointer;padding:8px 0}
+.tip{border-left:4px solid var(--c);padding:6px 12px;margin:12px 0 4px;background:var(--glass);border-radius:0 12px 12px 0}
+ul.pts{padding-left:20px;margin:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.chip{flex:1;min-width:84px;padding:11px;border:1px solid var(--line);border-radius:14px;background:var(--glass);color:inherit;font:inherit;cursor:pointer;transition:transform .15s}
+.chip:active{transform:scale(.95)}
+.chip.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 25%,transparent);font-weight:800}
+.big{font-size:2.6rem;font-weight:800}
+.inp{flex:1;width:100%;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--glass);color:inherit;font:inherit}
+.fab{position:fixed;right:14px;bottom:14px;z-index:5;padding:12px 18px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 60%,#fff));color:#fff;font:inherit;font-weight:800;box-shadow:0 10px 28px rgba(0,0,0,.35);cursor:pointer}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;max-height:72vh;display:flex;flex-direction:column;gap:8px;padding:14px;background:var(--bg);border-top:1px solid var(--line);border-radius:24px 24px 0 0;box-shadow:0 -24px 60px rgba(0,0,0,.45);animation:rise .25s}
+.log{overflow:auto;max-height:42vh}.me{text-align:right;color:var(--c);font-weight:700}
+.cf{position:fixed;top:45%;left:50%;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:9;animation:fly .95s ease-out forwards}
+.brand{display:flex;align-items:center;gap:8px}
+.hero{display:flex;align-items:center;gap:14px;margin:10px 0}
+.bub{position:relative;background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:10px 14px;font-weight:700}
+.bub:before{content:"";position:absolute;left:-7px;top:50%;width:12px;height:12px;background:var(--bg);border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateY(-50%) rotate(45deg)}
+.av{flex:none;overflow:visible}
+.av.cheer{animation:bounce .55s}
+.av .eyes{animation:blink 4s infinite;transform-origin:50px 52px}
+.chip.av{display:flex;flex-direction:column;align-items:center;gap:2px;flex:0 0 30%}
+.chip.av small{color:var(--mut)}
+@keyframes bounce{40%{transform:translateY(-12px) scale(1.06)}}
+@keyframes blink{94%{transform:scaleY(1)}97%{transform:scaleY(.1)}100%{transform:scaleY(1)}}
+button:focus-visible,.inp:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+#app.still>*{animation:none}
+@supports not (color:color-mix(in srgb,red,blue)){.dot,.btn,.fab{background:var(--c)}.bar i{background:var(--c)}body{background:var(--bg)}.opt.sel,.chip.on{background:var(--glass);border-color:var(--c)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes pop{50%{transform:scale(1.04)}}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 60%,transparent)}100%{box-shadow:0 0 0 20px transparent}}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body{min-height:100vh;min-height:100dvh}
+:root{--solid:#141b34}body.lt{--solid:#fff}
+.top{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.wrap{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+.fab{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.top,.card,.bub{background:var(--solid)}}
+@supports not (inset:0){.path>.node{margin-bottom:22px}.node .dot{margin-right:14px}.row>*{margin:4px}.row{margin-left:-4px;margin-right:-4px}.hero>.av,.hero>svg{margin-right:14px}.brand #av{margin-right:8px}#stats>*{margin-left:6px}.sheet>*{margin-bottom:8px}}
+</style>
+</head>
+<body>
+<div class="top"><span class="brand"><span id="av"></span>NetPath</span><span id="stats"></span></div>
+<div class="wrap" id="app"></div>
+<button class="fab" id="ask">Ask tutor</button>
+<script>
+/* Course data: one unit per book chapter. Add units or questions here, no other code changes needed. */
+var U=[
+{t:"The Internet",s:"Book chapter 1, from p. 1",c:"#3b6ef5",
+ learn:"The Internet is a network of networks. Data is cut into packets, and routers forward each packet one hop at a time. Every hop adds delay: processing, queuing, transmission and propagation.",
+ q:[
+ {q:"What does a router do with an arriving packet?",o:["Keeps it permanently","Forwards it toward its destination, hop by hop","Turns it into a circuit"],a:1,e:"Routers read the header and forward the packet to the next hop."},
+ {q:"Which delay is packet length divided by link rate?",o:["Propagation delay","Queuing delay","Transmission delay"],a:2,e:"Transmission delay is L/R. Propagation delay depends on distance and signal speed."},
+ {q:"Which approach reserves resources for the whole call?",o:["Circuit switching","Packet switching","Store-and-forward"],a:0,e:"Circuit switching reserves capacity end to end. Packet switching shares it on demand."}]},
+{t:"Application layer",s:"Book chapter 2, from p. 81",c:"#0e9f8e",
+ learn:"Apps run at the edge of the network and talk through application protocols. HTTP fetches web objects over TCP. DNS translates hostnames such as example.com into IP addresses.",
+ q:[
+ {q:"Which transport protocol does HTTP normally use?",o:["UDP","TCP","ICMP"],a:1,e:"HTTP relies on TCP for reliable delivery, on port 80 or 443 with TLS."},
+ {q:"What does DNS do?",o:["Encrypts web traffic","Assigns MAC addresses","Maps hostnames to IP addresses"],a:2,e:"A DNS resolver looks up the IP address that belongs to a hostname."},
+ {q:"What does the HTTP status code 404 mean?",o:["The object was not found","The request succeeded","The page moved permanently"],a:0,e:"404 means the server has no such object. 200 means OK and 301 means moved permanently."}]},
+{t:"Transport layer",s:"Book chapter 3, from p. 181",c:"#e0762a",
+ learn:"The transport layer delivers data between processes, identified by port numbers. UDP is minimal and connectionless. TCP adds a handshake, reliable in-order delivery, flow control and congestion control.",
+ q:[
+ {q:"How does a TCP connection start?",o:["Three messages: SYN, SYN-ACK, ACK","One message: ACK","Four messages: FIN, ACK, FIN, ACK"],a:0,e:"The three-way handshake lets both sides agree on starting sequence numbers."},
+ {q:"Which protocol never retransmits lost segments on its own?",o:["TCP","UDP","Both always do"],a:1,e:"UDP leaves loss recovery to the application."},
+ {q:"What is congestion control for?",o:["Hiding traffic from routers","Encrypting segments","Keeping senders from overloading the network"],a:2,e:"TCP slows down when it senses loss or delay, so the network does not collapse."}]},
+{t:"Data plane",s:"Book chapter 4, from p. 303",c:"#8a5cf6",
+ learn:"The data plane is what each router does to every packet: match the destination IP address against the forwarding table and send the packet out the right port. NAT lets many private hosts share one public address.",
+ q:[
+ {q:"Which table entry wins in longest-prefix matching?",o:["The most specific matching prefix","The shortest matching prefix","The first entry in the table"],a:0,e:"The longest matching prefix is the most specific route, so it wins."},
+ {q:"Which range is reserved for private networks?",o:["8.8.8.0/24","192.168.0.0/16","1.1.1.0/24"],a:1,e:"192.168.0.0/16 is private. It is not routed on the public Internet."},
+ {q:"What does a NAT router rewrite on outgoing packets?",o:["Only the TTL","Only the MAC address","Source IP address and port"],a:2,e:"The NAT table remembers the mapping so replies can be sent back to the right host."}]},
+{t:"Control plane",s:"Book chapter 5, from p. 377",c:"#d6409f",
+ learn:"The control plane works out the forwarding tables. Link-state routing, such as OSPF, floods the whole topology and runs Dijkstra. Distance-vector routing swaps costs with neighbors. BGP connects autonomous systems across the Internet.",
+ q:[
+ {q:"Link-state protocols such as OSPF compute routes with which algorithm?",o:["Bellman-Ford only","Diffie-Hellman","Dijkstra’s algorithm"],a:2,e:"Each router learns the full map, then runs Dijkstra to find least-cost paths."},
+ {q:"BGP exchanges routes between which entities?",o:["Autonomous systems","Switches on a LAN","Wi-Fi clients"],a:0,e:"BGP is the inter-domain protocol that glues thousands of ISPs together."},
+ {q:"Which plane computes the forwarding tables?",o:["Data plane","Control plane","Physical layer"],a:1,e:"The control plane builds the tables. The data plane uses them for each packet."}]},
+{t:"Link layer",s:"Book chapter 6, from p. 449",c:"#3f9e3f",
+ learn:"The link layer moves frames between neighboring devices using MAC addresses. ARP finds the MAC address that goes with an IP address on the local network. Switches learn which MAC address sits behind which port.",
+ q:[
+ {q:"What does ARP do?",o:["Maps a hostname to an IP address","Maps an IP address to a MAC address","Encrypts frames"],a:1,e:"A host broadcasts an ARP query and the owner of that IP address replies with its MAC."},
+ {q:"How does a switch learn where devices are?",o:["From DNS replies","By running BGP","By recording each frame’s source MAC and port"],a:2,e:"Switches are self-learning: they note the source MAC and the arrival port."},
+ {q:"How long is an Ethernet MAC address?",o:["48 bits","32 bits","128 bits"],a:0,e:"A MAC address is 48 bits. IPv4 addresses are 32 bits and IPv6 addresses are 128 bits."}]},
+{t:"Wireless",s:"Book chapter 7, from p. 531",c:"#c9981a",
+ learn:"Wireless links suffer from fading, interference and the hidden-terminal problem. Wi-Fi (802.11) uses CSMA/CA because a radio cannot reliably detect collisions while it transmits. Cellular networks hand a mobile device from one base station to the next.",
+ q:[
+ {q:"Which channel-access method does Wi-Fi use?",o:["CSMA/CD","CSMA/CA","Token passing"],a:1,e:"CSMA/CA tries to avoid collisions, since they cannot be detected while sending."},
+ {q:"What is the hidden-terminal problem?",o:["Two senders cannot hear each other but collide at the receiver","A router hides its address","An access point drops encryption"],a:0,e:"Obstacles or distance stop two senders from sensing each other, yet both reach the same receiver."},
+ {q:"What is a handoff?",o:["A router copies a packet","A DNS server forwards a query","A device keeps its connection while moving between base stations"],a:2,e:"Handoff keeps a mobile user connected as it moves from one cell or access point to another."}]},
+{t:"Security",s:"Book chapter 8, from p. 607",c:"#d6453d",
+ learn:"Network security aims for confidentiality, integrity, authentication and availability. Symmetric keys encrypt quickly. Public-key cryptography helps strangers establish trust. TLS combines both to protect HTTPS, and firewalls filter unwanted traffic.",
+ q:[
+ {q:"Which key decrypts a message that was encrypted with your public key?",o:["The sender’s private key","Your private key","Any public key"],a:1,e:"Only the holder of the matching private key can decrypt."},
+ {q:"What helps detect that a message was tampered with?",o:["A longer IP header","A faster link","A hash or message authentication code"],a:2,e:"A keyed hash (MAC) changes if even one bit of the message changes."},
+ {q:"HTTPS is HTTP carried over what?",o:["TLS over TCP","ARP over UDP","RIP over IP"],a:0,e:"TLS runs on top of TCP and encrypts the HTTP exchange."}]}
+];
+
+var KEY="netpath-v1";
+function fresh(){return{xp:0,streak:0,last:"",done:[],srs:{},set:{dark:true,size:17,free:false}}}
+var DK=/^\d{4}-\d\d-\d\d$/,QK=/^\d+:c?\d+$/;
+function clean(d){var f=fresh();if(!d||typeof d!=="object")return f;var t=d.set||{},z=+t.size,o={xp:Math.max(0,Math.floor(+d.xp)||0),streak:Math.max(0,Math.floor(+d.streak)||0),last:DK.test(d.last)?d.last:"",
+ done:(Array.isArray(d.done)?d.done:[]).filter(function(i,j,a){return Number.isInteger(i)&&i>=0&&a.indexOf(i)===j}),srs:{},
+ set:{dark:t.dark!==false,size:z>=14&&z<=24?z:17,free:!!t.free,av:(Math.max(0,Math.floor(+t.av)||0))%6,tutor:/^https:\/\//.test(t.tutor)?String(t.tutor):""}};
+ (Array.isArray(d.miss)?d.miss:[]).forEach(function(k){if(QK.test(k))o.srs[k]={b:0,d:0}});
+ Object.keys(d.srs||{}).forEach(function(k){var e=d.srs[k];if(QK.test(k)&&e&&isFinite(e.b)&&isFinite(e.d))o.srs[k]={b:Math.max(0,Math.floor(e.b)),d:+e.d}});
+ if(d.tq&&DK.test(d.tq.d))o.tq={d:d.tq.d,n:Math.max(0,+d.tq.n||0)};return o}
+function dkey(o){var d=new Date();d.setDate(d.getDate()+(o||0));return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function liveStreak(){return S.last===dkey(0)||S.last===dkey(-1)?S.streak:0}
+function load(){try{return clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){return fresh()}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var S=load(),L=null,app=document.getElementById("app");
+if(!S.set)S.set=fresh().set;
+if(!S.srs)S.srs={};
+if(S.miss){S.miss.forEach(function(k){S.srs[k]={b:0,d:0}});delete S.miss}
+
+function stats(){document.getElementById("stats").innerHTML='<span class="pill">Streak '+liveStreak()+'</span><span class="pill">XP '+S.xp+'</span>'+(L&&L.s>0?'<span class="pill hr">'+"\u2665".repeat(Math.max(L.h,0))+'</span>':"")}
+
+function home(){
+  L=null;app.className="";stats();document.documentElement.style.setProperty("--c","#7c8cff");
+  var cur=U.findIndex(function(u,i){return S.done.indexOf(i)<0});
+  var h='<div class="hero">'+avatar(S.set.av||0,"happy",84)+'<div class="bub">'+hi()+'</div></div><h1>Learn networking</h1><p class="mut">Eight units, one for each chapter of Kurose and Ross. '+(S.set.free?"All units are open.":"Finish a unit to unlock the next.")+'</p><button class="link" id="set">Settings</button>'+(due().length?'<button class="btn" id="rv">Review '+Math.min(5,due().length)+' due</button>':"")+'<div class="path">';
+  U.forEach(function(u,i){
+    var done=S.done.indexOf(i)>=0,lock=!done&&i!==cur&&!S.set.free;
+    var off=Math.round(Math.sin(i*1.1)*52+52);
+    h+='<button class="node'+(lock?" lock":"")+(i===cur?" cur":"")+'" style="--c:'+u.c+';margin-left:'+off+'px" data-i="'+i+'"'+(lock?" disabled":"")+'><span class="dot">'+(done?"&#10003;":i+1)+'</span><span class="lab"><b>'+u.t+'</b><small>'+(done?"Done. Tap to review":lock?"Locked":u.s)+'</small></span></button>';
+  });
+  h+='</div><button class="link" id="reset">Reset progress</button>';
+  app.innerHTML=h;
+  app.querySelectorAll(".node:not(.lock)").forEach(function(b){b.onclick=function(){start(+b.dataset.i)}});
+  document.getElementById("set").onclick=settings;
+  if(due().length)document.getElementById("rv").onclick=review;
+  document.getElementById("reset").onclick=function(){if(S.done.length||S.xp){app.innerHTML='<div class="card"><p>Erase all XP, streak and completed units?</p><button class="btn alt" id="no">Keep my progress</button><button class="btn" id="yes" style="--c:#d6453d">Erase progress</button></div>';document.getElementById("no").onclick=home;document.getElementById("yes").onclick=function(){var s=S.set;S=fresh();S.set=s;save();home()}}};
+}
+
+function start(i){L={i:i,s:0,h:3,ok:0,qs:U[i].q};draw()}
+
+function bar(){var n=L.qs.length+1;return '<div class="bar"><i style="width:'+Math.round(L.s/n*100)+'%"></i></div>'}
+
+function draw(){
+  app.className="";var u=U[L.i];stats();
+  app.style.setProperty("--c",u.c);
+  document.documentElement.style.setProperty("--c",u.c);
+  if(L.h<=0)return fail();
+  if(L.s===0){
+    app.innerHTML=bar()+'<h1>'+u.t+'</h1><div class="card"><p>'+u.learn+'</p>'+(u.deep?'<ul class="pts"><li>'+u.deep.join('</li><li>')+'</li></ul>':'')+(u.lab?'<div class="tip"><b>Try it yourself.</b> '+u.lab+'</div>':'')+'</div>'+(u.steps?'<button class="btn alt" id="wt">Watch it in motion</button>':'')+''+(u.ch&&S.done.indexOf(L.i)>=0?'<button class="btn alt" id="chb">Challenge round</button>':'')+'<button class="btn" id="go">Start questions</button><button class="link" id="back">Back to path</button>';
+    document.getElementById("go").onclick=function(){L.s=1;draw()};
+    if(document.getElementById("chb"))document.getElementById("chb").onclick=function(){L={i:L.i,s:1,h:3,ok:0,qs:u.ch,rev:true};draw()};
+    if(u.steps)document.getElementById("wt").onclick=function(){P={s:0,tab:0,sp:1,play:false};watch()};
+    document.getElementById("back").onclick=home;return;
+  }
+  if(L.s>L.qs.length)return finish();
+  var q=L.qs[L.s-1];if(q.ord)return order(q);if(q.pairs)return match(q);if(q.fill)return fill(q);
+  var h=bar()+'<p class="mut">Question '+L.s+' of '+L.qs.length+'</p><h1>'+q.q+'</h1>';
+  q.o.forEach(function(t,k){h+='<button class="opt" data-k="'+k+'">'+t+'</button>'});
+  h+='<div id="fb" aria-live="polite"></div>';
+  app.innerHTML=h;
+  app.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){answer(q,+b.dataset.k)}});
+}
+
+function answer(q,k){
+  var right=k===q.a,opts=app.querySelectorAll(".opt");
+  opts.forEach(function(b,j){b.disabled=true;if(j===q.a)b.classList.add("ok");else if(j===k)b.classList.add("bad")});
+  if(right){L.ok++;unmiss(q);burst(10)}else{L.h--;miss(q)}buzz(right);
+  stats();
+  document.getElementById("fb").innerHTML=mood(right)+'<div class="fb '+(right?"ok":"bad")+'"><b>'+(right?"Correct.":"Not quite.")+'</b> '+q.e+'</div><button class="btn" id="next">'+(L.h<=0?"Continue":"Next")+'</button>';
+  document.getElementById("next").onclick=function(){L.s++;draw()};
+}
+
+function fail(){
+  app.innerHTML=avatar(S.set.av||0,"sad",110)+'<h1>Out of hearts</h1><div class="card"><p>Read the summary again, then retry. Missing a few is how this sticks.</p></div><button class="btn" id="retry">Try again</button><button class="btn alt" id="back">Back to path</button>';
+  document.getElementById("retry").onclick=function(){if(L.rev){L={i:L.i,s:1,h:3,ok:0,qs:L.qs,rev:true};draw()}else start(L.i)};
+  document.getElementById("back").onclick=home;
+}
+
+function finish(){
+  var n=L.qs.length,gain=L.ok*10+5,first=S.done.indexOf(L.i)<0&&!L.rev;
+  if(first){S.done.push(L.i);S.xp+=gain}if(L.rev)S.xp+=L.ok*5;
+  var day=dkey(0),yest=dkey(-1);
+  if(S.last!==day){S.streak=S.last===yest?S.streak+1:1;S.last=day}
+  save();stats();
+  var all=S.done.length===U.length;burst(40);
+  app.innerHTML=avatar(S.set.av||0,"cheer",110)+'<h1>'+(all?"Course complete":(L.rev?"Review complete":"Unit complete"))+'</h1><div class="card"><div class="big">'+L.ok+' / '+n+'</div><p>'+(first?"You earned "+gain+" XP.":L.rev?"You earned "+L.ok*5+" XP for reviewing.":"Replay finished. Unit XP counts the first time only.")+'</p></div><button class="btn" id="done">Back to path</button>';
+  document.getElementById("done").onclick=home;
+}
+
+/* Deeper layer: d = key points, p = hands-on task, q = extra questions. Merged into U by index. */
+var EXTRA=[
+{d:["A packet’s delay on one hop is processing + queuing + transmission + propagation.","End-to-end throughput is capped by the slowest link on the path, the bottleneck.","Layering (application, transport, network, link, physical) lets each layer change without breaking the others."],
+ p:"Run ping example.com, then traceroute example.com (tracert on Windows) to see every hop and its delay.",
+ q:[{q:"A path has links of 10, 100 and 50 Mbps. What limits end-to-end throughput?",o:["The average, about 53 Mbps","The slowest link, 10 Mbps","The sum, 160 Mbps"],a:1,e:"The bottleneck link sets the maximum rate."},
+ {q:"Which layer delivers data between processes?",o:["Network layer","Link layer","Transport layer"],a:2,e:"The network layer moves data between hosts. The transport layer takes it to the right process."}]},
+{d:["HTTP is stateless: the server keeps no memory of earlier requests, so cookies carry session state.","A DNS lookup may visit a resolver, root, TLD and authoritative server. Answers are cached to save time.","Persistent HTTP reuses one TCP connection for several objects, saving handshakes."],
+ p:"Run nslookup example.com, then curl -I https://example.com to see the status line and headers.",
+ q:[{q:"How does a site recognize you across stateless HTTP requests?",o:["Cookies","ARP","Port numbers"],a:0,e:"The server sets a cookie, and your browser sends it back with each request."},
+ {q:"Why are DNS answers cached?",o:["To encrypt them","To save lookups and cut delay","To change the IP address"],a:1,e:"Caching avoids repeating the full lookup chain."}]},
+{d:["Reliable delivery uses sequence numbers, acknowledgements, timeouts and retransmission.","Flow control protects the receiver’s buffer. Congestion control protects the network.","TCP’s congestion window grows fast in slow start, then linearly, and is cut when loss is detected."],
+ p:"Run ss -tn (netstat -an on Windows) to list live TCP connections and their states.",
+ q:[{q:"What does flow control protect?",o:["The network’s routers","The receiver’s buffer","The DNS cache"],a:1,e:"The receiver advertises how much room it has, and the sender stays within it."},
+ {q:"After detecting loss, TCP typically…",o:["Doubles its window","Ignores the loss","Reduces its congestion window"],a:2,e:"Loss is read as a congestion signal, so the sender backs off."}]},
+{d:["An IPv4 address has 32 bits. In a /24, the first 24 bits name the network and 8 bits name the host.","The TTL field drops by one at every router, so looping packets die.","IPv6 uses 128-bit addresses, which ends the address shortage that drove NAT."],
+ p:"Run ip route (route print on Windows) to see your own forwarding table and default gateway.",
+ q:[{q:"In IPv4, a /24 prefix leaves how many bits for hosts?",o:["8","16","24"],a:0,e:"32 minus 24 leaves 8 host bits."},
+ {q:"What stops a looping packet from circling forever?",o:["The checksum","The TTL field","The source port"],a:1,e:"Each router decrements TTL. At zero the packet is dropped."}]},
+{d:["Distance-vector routers know only the costs their neighbors advertise. Link-state routers know the whole map.","Inside one AS, OSPF is common. Between ASes, BGP lets each network choose routes by policy.","ICMP carries errors and diagnostics, such as the replies traceroute depends on."],
+ p:"Run traceroute to a distant site and note where the delay jumps. It is often an ISP boundary.",
+ q:[{q:"Which protocol do ping and traceroute rely on?",o:["ARP","ICMP","TLS"],a:1,e:"Both use ICMP messages such as echo and time-exceeded."},
+ {q:"How does BGP usually choose between routes?",o:["Random choice","Only the lowest delay","Policy set by each network"],a:2,e:"Business policy comes first, then path length and other tie-breakers."}]},
+{d:["A frame wraps a datagram in a header and a trailer. The trailer holds an error-detection code such as a CRC.","A switch sends a frame only toward the destination MAC’s port. A hub repeats it everywhere.","VLANs split one physical switch into several separate LANs."],
+ p:"Run arp -a to see the IP-to-MAC pairs your device has learned.",
+ q:[{q:"What does a hub do with an incoming frame?",o:["Drops it","Sends it to one learned port","Repeats it out every other port"],a:2,e:"A hub is a simple repeater. A switch is the one that learns ports."},
+ {q:"What does a VLAN do?",o:["Splits one switch into separate LANs","Encrypts every frame","Maps names to IP addresses"],a:0,e:"VLANs group ports into separate broadcast domains."}]},
+{d:["Signal-to-noise ratio limits the data rate. Farther away usually means slower.","A Wi-Fi network is an access point plus its devices, named by an SSID.","Mobility means a device keeps its identity while its point of attachment changes."],
+ p:"Open your phone’s Wi-Fi details, note the channel, signal strength and link speed, then walk away and watch them change.",
+ q:[{q:"As signal-to-noise ratio falls, a wireless link’s data rate…",o:["Rises","Stays the same","Usually falls"],a:2,e:"Lower SNR forces slower, more robust modulation."},
+ {q:"What does an SSID identify?",o:["A Wi-Fi network’s name","A device’s MAC address","A server’s IP address"],a:0,e:"The SSID is the network name the access point broadcasts."}]},
+{d:["Symmetric encryption is fast. Public-key encryption is slower, so TLS uses it to agree on a symmetric session key.","A certificate lets a browser check that a public key truly belongs to the site.","A firewall allows or blocks packets by rules on addresses, ports and protocol state."],
+ p:"Click the padlock in your browser, open the site’s certificate, and note the issuer and expiry date.",
+ q:[{q:"Why does TLS switch to a symmetric key after the handshake?",o:["Symmetric keys are public","Certificates expire sooner","Public-key crypto is slower for bulk data"],a:2,e:"Symmetric ciphers handle large amounts of data much faster."},
+ {q:"What does a digital certificate show?",o:["A page loads fast","A public key belongs to a named site","A router is uncongested"],a:1,e:"A trusted authority signs the binding between a name and a key."}]}
+];
+EXTRA.forEach(function(x,i){U[i].deep=x.d;U[i].lab=x.p;U[i].q=U[i].q.concat(x.q)});
+
+function exportData(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="netpath-backup.json";document.body.appendChild(a);a.click();a.remove()}
+function importData(f){var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d||typeof d.xp!=="number"||!Array.isArray(d.done))throw 0;var n=clean(d);S.xp=Math.max(S.xp,n.xp);n.done.forEach(function(i){if(S.done.indexOf(i)<0)S.done.push(i)});if(n.last>S.last){S.last=n.last;S.streak=n.streak}Object.keys(n.srs).forEach(function(k){if(!S.srs[k])S.srs[k]=n.srs[k]});if(!S.set.tutor)S.set.tutor=n.set.tutor;save();applySet();home()}catch(e){document.getElementById("msg").textContent="That file is not a NetPath backup."}};r.readAsText(f)}
+function chips(id,list,cur){return '<div class="row" id="'+id+'">'+list.map(function(x){return '<button class="chip'+(x[0]===cur?" on":"")+'" data-v="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>'}
+function applySet(){document.getElementById("av").innerHTML=avatar(S.set.av||0,"happy",30);document.body.classList.toggle("lt",!S.set.dark);document.body.style.fontSize=S.set.size+"px"}
+function settings(){app.className="";
+  app.innerHTML='<h1>Settings</h1><div class="card"><b>Avatar</b><div class="row" id="avs">'+AV.map(function(a,i){return '<button class="chip av'+(i===(S.set.av||0)?" on":"")+'" data-v="'+i+'" aria-label="'+a.n+'">'+avatar(i,"happy",52)+'<small>'+a.n+'</small></button>'}).join("")+'</div><b>Theme</b>'+chips("th",[[0,"Light"],[1,"Dark"]],+S.set.dark)+'<b>Text size</b>'+chips("sz",[[15,"Small"],[17,"Medium"],[20,"Large"]],S.set.size)+'<b>Units</b>'+chips("fr",[[0,"Follow the path"],[1,"Open all units"]],+S.set.free)+'<b>AI tutor URL</b><input class="inp" id="tu" placeholder="https://your-worker.workers.dev" autocapitalize="off" spellcheck="false"><b>Backup</b><div class="row"><button class="chip" id="ex">Download</button><label class="chip" style="text-align:center">Restore<input id="im" type="file" accept="application/json" hidden></label></div><p class="mut" id="msg"></p></div><button class="btn" id="back">Back to path</button>';
+  app.querySelectorAll("#avs .chip").forEach(function(b){b.onclick=function(){S.set.av=+b.dataset.v;save();applySet();settings()}});
+  document.getElementById("ex").onclick=exportData;
+  document.getElementById("im").onchange=function(){if(this.files[0])importData(this.files[0])};
+  var tu=document.getElementById("tu");tu.value=S.set.tutor||"";tu.onchange=function(){var v=tu.value.trim();if(v&&v.indexOf("https://")!==0){v="";tu.value="";tu.placeholder="Must start with https://"}S.set.tutor=v;save()};
+  [["th","dark"],["sz","size"],["fr","free"]].forEach(function(p){app.querySelectorAll("#"+p[0]+" .chip").forEach(function(b){b.onclick=function(){var v=+b.dataset.v;S.set[p[1]]=p[1]==="size"?v:!!v;save();applySet();settings()}})});
+  document.getElementById("back").onclick=home;
+}
+/* Animated lessons: add steps:[{t,d,f,to}] to a unit. f and to are node ids from NODES. */
+var NODES={client:[45,100,"Client"],router:[125,100,"Router"],dns:[245,40,"DNS"],web:[245,160,"Server"]};
+var LINKS=[["client","router"],["router","dns"],["router","web"]],SEQ=["client","router","dns","web"],P=null,timer=null;
+U[1].steps=[
+{t:"Look up the name",d:"The browser needs an IP address for example.com, so it sends a DNS query through the router.",f:"client",to:"dns"},
+{t:"DNS answers",d:"The resolver replies with the server’s IP address, which the client caches.",f:"dns",to:"client"},
+{t:"Open a TCP connection",d:"SYN, SYN-ACK and ACK set up a reliable connection to the web server.",f:"client",to:"web"},
+{t:"Send the HTTP request",d:"The client sends GET / with headers such as Host and Accept.",f:"client",to:"web"},
+{t:"Receive the response",d:"The server answers 200 OK with the page, and the browser renders it.",f:"web",to:"client"}];
+U[2].steps=[
+{t:"SYN",d:"The client proposes a connection and picks a starting sequence number.",f:"client",to:"web"},
+{t:"SYN-ACK",d:"The server accepts, acknowledges that number, and picks its own.",f:"web",to:"client"},
+{t:"ACK",d:"The client acknowledges. Both sides are ready, and data can flow.",f:"client",to:"web"},
+{t:"Send data",d:"Segments carry sequence numbers so the receiver can put them in order.",f:"client",to:"web"},
+{t:"Acknowledge data",d:"The ACK says what arrived and how much buffer room is left.",f:"web",to:"client"}];
+U[1].q.push({q:"Put a page load in order.",ord:["DNS lookup","TCP handshake","HTTP request","HTTP response"],e:"The browser needs the IP address first, then a connection, then the request and response."});
+U[2].q.push({q:"Put TCP connection setup in order.",ord:["Client sends SYN","Server replies SYN-ACK","Client sends ACK"],e:"The three-way handshake always runs in this order."});
+
+U[0].steps=[
+{t:"Packetize",d:"Your device cuts the message into packets and adds source and destination addresses.",f:"client",to:"router"},
+{t:"Queue and forward",d:"The router reads the header, may queue the packet behind others, then sends it toward the destination.",f:"router",to:"web"},
+{t:"The reply",d:"The server answers with its own packets, possibly along a different path.",f:"web",to:"client"}];
+U[3].nm={client:"Laptop",router:"NAT router",web:"Web server"};
+U[3].steps=[
+{t:"Private source",d:"A laptop at 192.168.1.10 sends a packet to a public server.",f:"client",to:"router"},
+{t:"Rewrite and forward",d:"The router swaps in its public IP and a new port, records the mapping in the NAT table, and forwards by longest-prefix match.",f:"router",to:"web"},
+{t:"Reply arrives",d:"The server’s reply is addressed to the router’s public IP and that port.",f:"web",to:"router"},
+{t:"Map back",d:"The NAT table finds the laptop, so the router rewrites the destination and delivers the packet.",f:"router",to:"client"}];
+U[4].nm={client:"Router A",router:"Router B",web:"Router C",dns:"ISP edge"};
+U[4].steps=[
+{t:"Share information",d:"Router A tells Router B its link costs (link-state) or its distance estimates (distance-vector).",f:"client",to:"router"},
+{t:"Spread the news",d:"Router B passes the information along, so every router eventually learns the topology or the best distances.",f:"router",to:"web"},
+{t:"Compute and install",d:"Router A runs Dijkstra or Bellman-Ford, then installs the least-cost next hops in its forwarding table.",f:"web",to:"client"}];
+U[5].nm={client:"Host A",router:"Switch",dns:"Host C",web:"Host B"};
+U[5].steps=[
+{t:"ARP request",d:"Host A needs Host B’s MAC address, so it broadcasts: who has this IP address?",f:"client",to:"router"},
+{t:"Flood",d:"The switch does not know where Host B is yet, so it sends the broadcast out every other port.",f:"router",to:"web"},
+{t:"ARP reply",d:"Host B answers Host A directly with its MAC address.",f:"web",to:"router"},
+{t:"Learn and deliver",d:"The switch records Host B’s port, then forwards the reply. Later frames go straight to that port.",f:"router",to:"client"}];
+U[6].nm={client:"Laptop",router:"Access point",dns:"Other laptop",web:"Internet"};
+U[6].steps=[
+{t:"Listen first",d:"CSMA/CA: the laptop senses the channel. If it is idle, it waits a short random backoff, then sends.",f:"client",to:"router"},
+{t:"Acknowledge",d:"The access point sends an ACK. With no ACK, the laptop assumes a collision and retries later.",f:"router",to:"client"},
+{t:"Onto the wire",d:"The access point forwards the packet onto the wired network toward the Internet.",f:"router",to:"web"}];
+U[7].nm={client:"Browser",router:"Network",dns:"Cert. authority",web:"Website"};
+U[7].steps=[
+{t:"ClientHello",d:"The browser proposes TLS versions and cipher suites.",f:"client",to:"web"},
+{t:"Certificate",d:"The site sends its certificate, which carries its public key.",f:"web",to:"client"},
+{t:"Verify and share keys",d:"The browser checks the certificate chain, then sends a key share so both sides can derive a session key.",f:"client",to:"web"},
+{t:"Finished",d:"Both sides switch to fast symmetric encryption.",f:"web",to:"client"},
+{t:"Encrypted request",d:"The HTTP request crosses the network, unreadable to anyone in between.",f:"client",to:"web"}];
+U[1].q.push({q:"Match each protocol to its usual port.",pairs:[["HTTP","80"],["HTTPS","443"],["DNS","53"],["SMTP","25"]],e:"Well-known ports identify standard services."});
+U[2].q.push({q:"TCP connection setup is called a ___-way handshake.",fill:["three","3"],e:"SYN, SYN-ACK and ACK are three messages."});
+U[3].q.push({q:"An IPv4 address has ___ bits.",fill:["32"],e:"IPv4 addresses are 32 bits, written as four bytes."});
+U[0].q.push({q:"Match each delay to its cause.",pairs:[["Transmission","Packet length over link rate"],["Propagation","Distance over signal speed"],["Queuing","Waiting behind other packets"]],e:"Each delay has a different physical cause."});
+U[4].q.push({q:"Match each protocol to its job.",pairs:[["OSPF","Link-state routing inside an AS"],["BGP","Routing between ASes"],["ICMP","Error and diagnostic messages"]],e:"OSPF and BGP build routes. ICMP reports problems."});
+U[5].q.push({q:"Match each term to its meaning.",pairs:[["ARP","Finds a MAC for an IP"],["Switch","Learns which port leads where"],["VLAN","Separate virtual LAN"]],e:"These are the core link-layer tools."});
+U[6].q.push({q:"Wi-Fi uses CSMA/___ to avoid collisions.",fill:["ca"],e:"CA means collision avoidance, because collisions cannot be detected while sending."});
+U[7].q.push({q:"HTTPS uses the ___ protocol to encrypt traffic.",fill:["tls","ssl"],e:"TLS protects HTTP. SSL is its older name."});
+U[0].ch=[
+{q:"Sending 1,000 bits over a 1,000 bps link takes how long to transmit?",o:["0.1 s","1 s","10 s"],a:1,e:"Transmission time is L/R: 1,000 bits divided by 1,000 bps is 1 second."},
+{q:"Why is packet switching efficient for bursty traffic?",o:["It reserves capacity per user","It removes queuing","It shares capacity on demand"],a:2,e:"Idle users free capacity for others, at the cost of possible queuing."},
+{q:"Which layer sits closest to the physical wire?",o:["Application layer","Physical layer","Network layer"],a:1,e:"The five layers from top to bottom: application, transport, network, link, physical."}];
+U[1].ch=[
+{q:"Which HTTP method normally fetches a page?",o:["POST","GET","DELETE"],a:1,e:"GET requests a resource without changing it."},
+{q:"A DNS record that maps a name to an IPv4 address is type…",o:["A","MX","CNAME"],a:0,e:"A records hold IPv4 addresses. AAAA records hold IPv6 addresses."},
+{q:"What does a CDN mainly do?",o:["Encrypts DNS queries","Assigns IP addresses","Serves copies from servers near you"],a:2,e:"A content delivery network keeps copies close to users to cut delay."}];
+U[2].ch=[
+{q:"Which TCP flag closes a connection politely?",o:["SYN","FIN","ACK"],a:1,e:"FIN signals that the sender has no more data."},
+{q:"What is a port number used for?",o:["Choosing the next router","Encrypting data","Choosing the right process on a host"],a:2,e:"The IP address finds the host. The port finds the process."},
+{q:"A receiver advertises a window of 0. What should the sender do?",o:["Send faster","Pause sending data","Reset the connection"],a:1,e:"A zero window means the receive buffer is full."}];
+U[3].ch=[
+{q:"How many usable host addresses does a /30 typically have?",o:["2","4","30"],a:0,e:"2 host bits give 4 addresses. Subtract the network and broadcast addresses to get 2."},
+{q:"What does DHCP provide?",o:["Encryption keys","An IP address and default gateway","A MAC address"],a:1,e:"DHCP configures a host automatically when it joins a network."},
+{q:"A packet’s TTL reaches 0. What happens?",o:["It is delivered anyway","The router doubles it","The router drops it"],a:2,e:"The router discards it, which prevents endless loops."}];
+U[4].ch=[
+{q:"Which of these is a distance-vector protocol?",o:["OSPF","RIP","BGP"],a:1,e:"RIP uses distance vectors. OSPF is link-state. BGP is path-vector between ASes."},
+{q:"What is a routing loop?",o:["Packets circle without reaching the destination","Two hosts share an IP address","A switch floods an ARP reply"],a:0,e:"Inconsistent routing tables can send packets around in circles."},
+{q:"What is an autonomous system?",o:["A single router","A Wi-Fi channel","A network under one administrative control"],a:2,e:"An AS is a group of networks run by one organization, such as an ISP."}];
+U[5].ch=[
+{q:"What does a CRC detect?",o:["Bit errors in a frame","Congestion","Wrong DNS answers"],a:0,e:"The cyclic redundancy check in the trailer reveals corrupted bits."},
+{q:"What is the Ethernet broadcast MAC address?",o:["00:00:00:00:00:00","FF:FF:FF:FF:FF:FF","AA:AA:AA:AA:AA:AA"],a:1,e:"All ones means every device on the LAN."},
+{q:"Where does a switch’s MAC table come from?",o:["Downloaded from DNS","Typed in by ISPs","Learned from traffic"],a:2,e:"Switches learn it from the source addresses of frames they see."}];
+U[6].ch=[
+{q:"Which Wi-Fi security standard is current?",o:["WEP","WPA3","FTP"],a:1,e:"WPA3 is current. WEP is broken. FTP is a file transfer protocol."},
+{q:"Why can’t a Wi-Fi radio detect collisions while sending?",o:["Its own signal drowns out others","Packets are encrypted","Routers block it"],a:0,e:"Its own transmission is far stronger than any signal it could hear."},
+{q:"Which band usually has the longer range but more interference?",o:["5 GHz","60 GHz","2.4 GHz"],a:2,e:"Lower frequencies travel farther and pass through walls better, but the band is crowded."}];
+U[7].ch=[
+{q:"Which of these is a symmetric cipher?",o:["RSA","AES","Diffie-Hellman"],a:1,e:"AES uses one shared key. RSA is public-key."},
+{q:"What does a firewall check?",o:["Packet headers and rules","DNS caches","Wi-Fi signal strength"],a:0,e:"It allows or blocks traffic by addresses, ports and protocol state."},
+{q:"What is a man-in-the-middle attack?",o:["A server overload","A lost packet","An attacker secretly relays and may alter messages"],a:2,e:"The attacker sits between two parties, and certificates help prevent it."}];
+U.forEach(function(u,i){u.q.forEach(function(q,j){q.k=i+":"+j});(u.ch||[]).forEach(function(q,j){q.k=i+":c"+j})});
+
+var AV=[{n:"Pip",c:"#7c8cff",a:"antenna"},{n:"Roux",c:"#12a594",a:"ears"},{n:"Byte",c:"#e0762a",a:"cap"},{n:"Nova",c:"#d6409f",a:"bow"},{n:"Hex",c:"#3f9e3f",a:"glasses"},{n:"Sol",c:"#c9981a",a:"crown"}];
+var CH=["Nice one.","You’ve got it.","Great job.","That’s the idea."],OP=["Almost. Read the explanation.","Mistakes help you learn.","Not yet. You’ll get it."];
+function avatar(i,m,z){
+  var a=AV[i%AV.length],c=a.c,sad=m==="sad",ch=m==="cheer",k='stroke="#14203a" stroke-width="4" stroke-linecap="round" fill="none"';
+  var eyes=ch?'<path d="M30 52q8-12 16 0M54 52q8-12 16 0" '+k+'/>':'<g class="eyes"><circle cx="38" cy="52" r="9" fill="#fff"/><circle cx="62" cy="52" r="9" fill="#fff"/><circle cx="'+(sad?38:40)+'" cy="'+(sad?56:53)+'" r="4.5" fill="#14203a"/><circle cx="'+(sad?62:64)+'" cy="'+(sad?56:53)+'" r="4.5" fill="#14203a"/></g>';
+  var brow=sad?'<path d="M28 40l14 4M72 40l-14 4" stroke="#14203a" stroke-width="3" stroke-linecap="round"/>':'';
+  var mouth=ch?'<path d="M34 66q16 24 32 0z" fill="#7a1f2b"/><path d="M42 76q8 6 16 0" fill="#ff8a9b"/>':sad?'<path d="M38 76q12-10 24 0" '+k+'/>':'<path d="M38 68q12 12 24 0" '+k+'/>';
+  var tear=sad?'<path d="M70 62q4 7 0 10q-4-3 0-10z" fill="#8fd3ff"/>':'';
+  var arms='<circle cx="8" cy="'+(ch?36:68)+'" r="8" fill="'+c+'"/><circle cx="92" cy="'+(ch?36:68)+'" r="8" fill="'+c+'"/>';
+  var acc={antenna:'<path d="M50 20v-12" stroke="'+c+'" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="#ffd166"/>',
+   ears:'<circle cx="26" cy="24" r="10" fill="'+c+'"/><circle cx="74" cy="24" r="10" fill="'+c+'"/>',
+   cap:'<path d="M20 34q30-34 60 0z" fill="#14203a"/><rect x="58" y="31" width="30" height="6" rx="3" fill="#14203a"/>',
+   bow:'<path d="M50 20l-14-9v18zM50 20l14-9v18z" fill="#ffd166"/><circle cx="50" cy="20" r="4" fill="#ff8a9b"/>',
+   glasses:'<circle cx="38" cy="52" r="12" fill="none" stroke="#14203a" stroke-width="3"/><circle cx="62" cy="52" r="12" fill="none" stroke="#14203a" stroke-width="3"/><path d="M47 52h6" stroke="#14203a" stroke-width="3"/>',
+   crown:'<path d="M30 24l6-14 8 10 6-14 6 14 8-10 6 14z" fill="#ffd166" stroke="#e0a800" stroke-width="2"/>'}[a.a];
+  return '<svg class="av'+(ch?" cheer":"")+'" viewBox="0 0 100 100" width="'+z+'" height="'+z+'" role="img" aria-label="'+a.n+' the mascot">'+arms+'<circle cx="50" cy="56" r="38" fill="'+c+'"/><ellipse cx="50" cy="74" rx="24" ry="13" fill="#fff" opacity=".22"/>'+eyes+brow+mouth+tear+acc+'</svg>';
+}
+function mood(r){var a=r?CH:OP;return '<div class="hero">'+avatar(S.set.av||0,r?"cheer":"sad",64)+'<div class="bub">'+a[Math.floor(Math.random()*a.length)]+'</div></div>'}
+function hi(){var n=S.done.length;return n===U.length?"You finished the course. Review anytime.":liveStreak()>1?liveStreak()+"-day streak. Keep it going.":n?"Welcome back. The next unit is waiting.":"Let’s learn how data travels."}
+
+function nm(u,k){return (u.nm&&u.nm[k])||NODES[k][2]}
+var IV=[6e5,864e5,2592e5,6048e5,18144e5];
+function miss(q){if(!q.k)return;S.srs[q.k]={b:0,d:Date.now()+IV[0]};save()}
+function due(){return Object.keys(S.srs).filter(function(k){return S.srs[k].d<=Date.now()&&qOf(k)}).sort(function(a,b){return S.srs[a].d-S.srs[b].d})}
+function qOf(k){var p=k.split(":"),u=U[+p[0]];return u&&(p[1][0]==="c"?u.ch&&u.ch[+p[1].slice(1)]:u.q[+p[1]])}
+function unmiss(q){var e=S.srs[q.k];if(!e)return;e.b++;if(e.b>=IV.length)delete S.srs[q.k];else e.d=Date.now()+IV[e.b];save()}
+function buzz(ok){try{navigator.vibrate&&navigator.vibrate(ok?15:[40,40,40])}catch(e){}}
+function burst(n){for(var i=0;i<n;i++){var e=document.createElement("span");e.className="cf";e.style.cssText="--x:"+(Math.random()*320-160)+"px;--y:"+(-40-Math.random()*280)+"px;--r:"+(Math.random()*720)+"deg;background:hsl("+Math.floor(Math.random()*360)+",85%,60%)";document.body.appendChild(e);setTimeout(function(x){x.remove()},1000,e)}}
+function review(){
+  var ks=due().slice(0,5),qs=ks.map(qOf).filter(Boolean);
+  if(!qs.length)return home();
+  L={i:+ks[0].split(":")[0],s:1,h:3,ok:0,qs:qs,rev:true};draw();
+}
+function fin(q,right,extra){
+  if(right){L.ok++;unmiss(q);burst(10)}else{L.h--;miss(q)}
+  buzz(right);stats();
+  app.innerHTML=bar()+'<h1>'+q.q+'</h1>'+(extra||"")+mood(right)+'<div class="fb '+(right?"ok":"bad")+'"><b>'+(right?"Correct.":"Not quite.")+'</b> '+q.e+'</div><button class="btn" id="next">'+(L.h<=0?"Continue":"Next")+'</button>';
+  document.getElementById("next").onclick=function(){L.s++;draw()};
+}
+function match(q){
+  var R=q.pairs.map(function(p){return p[1]}).sort(function(){return Math.random()-.5}),sel=-1,done={},bad=0;
+  function show(){
+    var h=bar()+'<p class="mut">Tap a term, then its match</p><h1>'+q.q+'</h1><div class="row" style="flex-wrap:nowrap"><div style="flex:1">';
+    q.pairs.forEach(function(p,i){h+='<button class="opt'+(done[i]?" ok":sel===i?" sel":"")+'" data-l="'+i+'"'+(done[i]?" disabled":"")+'>'+p[0]+'</button>'});
+    h+='</div><div style="flex:1">';
+    R.forEach(function(t){var i=q.pairs.findIndex(function(p){return p[1]===t});h+='<button class="opt'+(done[i]?" ok":"")+'" data-r="'+i+'"'+(done[i]?" disabled":"")+'>'+t+'</button>'});
+    app.innerHTML=h+'</div></div>';
+    app.querySelectorAll("[data-l]").forEach(function(b){b.onclick=function(){sel=+b.dataset.l;show()}});
+    app.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){
+      if(sel<0)return;
+      if(+b.dataset.r===sel){done[sel]=1;sel=-1;buzz(1);if(Object.keys(done).length===q.pairs.length)fin(q,!bad,"");else show()}
+      else{bad=1;sel=-1;buzz(0);show()}}});
+  }
+  show();
+}
+function fill(q){
+  app.innerHTML=bar()+'<p class="mut">Fill in the blank</p><h1>'+q.q+'</h1><input id="fi" class="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer"><button class="btn" id="ck">Check</button>';
+  var i=document.getElementById("fi");i.focus();
+  function go(){var v=i.value.trim().toLowerCase();if(!v)return;fin(q,q.fill.some(function(a){return a.toLowerCase()===v}),"<p>Answer: "+q.fill[0]+"</p>")}
+  document.getElementById("ck").onclick=go;i.onkeydown=function(e){if(e.key==="Enter")go()};
+}
+function tutor(){
+  var o=document.getElementById("tp");if(o){o.remove();return}
+  var t=document.createElement("div");t.id="tp";t.className="sheet";
+  t.innerHTML='<div class="log" id="lg"><p class="mut">Ask anything about networking. Answers come in plain language.</p></div><div class="row"><input class="inp" id="tq" placeholder="Why does TCP need a handshake?" autocomplete="off"><button class="chip on" id="ts">Send</button><button class="chip" id="tx">Close</button></div>';
+  document.body.appendChild(t);var hist=[];
+  var lg=document.getElementById("lg"),inp=document.getElementById("tq");
+  function add(w,x){var d=document.createElement("p");d.className=w==="u"?"me":"ai";d.textContent=x;lg.appendChild(d);lg.scrollTop=lg.scrollHeight}
+  function send(){
+    var v=inp.value.trim();if(!v)return;inp.value="";add("u",v);
+    if(!S.set.tutor){add("a","Add your tutor URL in Settings first. GUIDE.md, Part A, section 6 shows the free Cloudflare Worker setup.");return}
+    var c=L&&L.qs&&L.s>0&&L.qs[L.s-1]?L.qs[L.s-1].q:"",ls=L?U[L.i].t+". "+U[L.i].learn+" "+(U[L.i].deep||[]).join(" "):"",dy=new Date().toISOString().slice(0,10);
+    S.tq=S.tq&&S.tq.d===dy?S.tq:{d:dy,n:0};
+    if(S.tq.n>=20){add("a","Daily limit reached (20 questions). Come back tomorrow.");return}
+    S.tq.n++;save();
+    add("a","Thinking...");
+    fetch(S.set.tutor,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:v,context:c,lesson:ls,history:hist.slice(-6)})}).then(function(r){return r.json()}).then(function(j){var t2=j.answer||j.error||"No answer.";lg.lastChild.textContent=t2;hist.push({r:"user",t:v},{r:"model",t:t2})}).catch(function(){lg.lastChild.textContent="Could not reach the tutor. Check the URL in Settings."});
+  }
+  document.getElementById("ts").onclick=send;inp.onkeydown=function(e){if(e.key==="Enter")send()};document.getElementById("tx").onclick=tutor;inp.focus();
+}
+document.getElementById("ask").onclick=tutor;
+
+function route(st){var n=[st.f];if(st.f!=="router"&&st.to!=="router")n.push("router");n.push(st.to);return n.map(function(k){return NODES[k]})}
+function fly(pts){var el=document.getElementById("pk");if(!el)return;if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){var e=pts[pts.length-1];el.setAttribute("cx",e[0]);el.setAttribute("cy",e[1]);return}var segs=pts.length-1,t0=null,dur=900/P.sp;function f(t){if(t0===null)t0=t;var p=Math.min((t-t0)/dur,1)*segs,i=Math.min(Math.floor(p),segs-1),r=p-i,a=pts[i],b=pts[i+1];el.setAttribute("cx",a[0]+(b[0]-a[0])*r);el.setAttribute("cy",a[1]+(b[1]-a[1])*r);if(p<segs)requestAnimationFrame(f)}requestAnimationFrame(f)}
+function setPlay(on){
+  clearInterval(timer);timer=null;P.play=on;
+  if(on){if(P.s>=U[L.i].steps.length-1)P.s=0;timer=setInterval(function(){var N=U[L.i].steps.length;if(P.s<N-1)P.s++;if(P.s>=N-1){clearInterval(timer);timer=null;P.play=false}watch()},2400/P.sp)}
+  watch();
+}
+function watch(){
+  var u=U[L.i],N=u.steps.length,st=u.steps[P.s],pts=route(st),svg;
+  if(P.tab===0){
+    svg='<svg viewBox="0 0 320 200" width="100%" role="img" aria-label="Network diagram">';
+    LINKS.forEach(function(k){var a=NODES[k[0]],b=NODES[k[1]];svg+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="currentColor" opacity=".3" stroke-width="3"/>'});
+    Object.keys(NODES).forEach(function(k){var n=NODES[k],on=k===st.f||k===st.to;svg+='<circle cx="'+n[0]+'" cy="'+n[1]+'" r="20" fill="'+(on?u.c:"none")+'" stroke="'+u.c+'" stroke-width="3"/><text x="'+n[0]+'" y="'+(n[1]+38)+'" font-size="12" text-anchor="middle" fill="currentColor">'+nm(u,k)+'</text>'});
+    svg+='<circle id="pk" r="7" fill="#e0762a" cx="'+pts[0][0]+'" cy="'+pts[0][1]+'"/></svg>';
+  }else{
+    svg='<svg viewBox="0 0 320 '+(40+N*30)+'" width="100%" role="img" aria-label="Sequence diagram">';
+    SEQ.forEach(function(k,j){var x=40+j*80;svg+='<text x="'+x+'" y="14" font-size="12" text-anchor="middle" fill="currentColor">'+nm(u,k)+'</text><line x1="'+x+'" y1="22" x2="'+x+'" y2="'+(30+N*30)+'" stroke="currentColor" opacity=".3" stroke-dasharray="4"/>'});
+    u.steps.forEach(function(s,j){if(j>P.s)return;var x1=40+SEQ.indexOf(s.f)*80,x2=40+SEQ.indexOf(s.to)*80,y=44+j*30,d=x2>x1?-8:8,c=j===P.s?u.c:"currentColor";svg+='<line x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y+'" stroke="'+c+'" stroke-width="2.5"/><polyline points="'+(x2+d)+','+(y-5)+' '+x2+','+y+' '+(x2+d)+','+(y+5)+'" fill="none" stroke="'+c+'" stroke-width="2.5"/><text x="'+((x1+x2)/2)+'" y="'+(y-6)+'" font-size="11" text-anchor="middle" fill="currentColor">'+(j+1)+'. '+s.t+'</text>'});
+  }
+  if(!P.shell){P.shell=1;app.className="";
+    app.innerHTML='<h1>'+u.t+' in motion</h1><div class="row" id="tb"><button class="chip" data-v="0">Network</button><button class="chip" data-v="1">Sequence</button></div><div class="card" id="dg"></div><div class="card" aria-live="polite"><p class="mut" id="sn"></p><b id="stt"></b><p id="sd"></p></div><div class="row"><button class="chip" id="bk">Back</button><button class="chip on" id="pl"></button><button class="chip" id="nx">Next</button><button class="chip" id="sp"></button></div><button class="btn" id="done">Back to lesson</button>';
+    app.querySelectorAll("#tb .chip").forEach(function(b){b.onclick=function(){P.tab=+b.dataset.v;watch()}});
+    document.getElementById("bk").onclick=function(){setPlay(false);P.s=Math.max(0,P.s-1);watch()};
+    document.getElementById("nx").onclick=function(){setPlay(false);P.s=Math.min(U[L.i].steps.length-1,P.s+1);watch()};
+    document.getElementById("pl").onclick=function(){setPlay(!P.play)};
+    document.getElementById("sp").onclick=function(){P.sp=P.sp===1?2:P.sp===2?0.5:1;if(P.play)setPlay(true);else watch()};
+    document.getElementById("done").onclick=function(){clearInterval(timer);timer=null;P=null;draw()};}
+  app.querySelectorAll("#tb .chip").forEach(function(b){b.classList.toggle("on",+b.dataset.v===P.tab)});
+  document.getElementById("dg").innerHTML=svg;
+  document.getElementById("sn").textContent="Step "+(P.s+1)+" of "+N;
+  document.getElementById("stt").textContent=st.t;document.getElementById("sd").textContent=st.d;
+  document.getElementById("pl").textContent=P.play?"Pause":"Play";document.getElementById("sp").textContent="Speed "+P.sp+"x";
+  if(P.tab===0)fly(pts);
+}
+
+function order(q){
+  var idx=q.ord.map(function(_,k){return k}).sort(function(){return Math.random()-.5}),pick=[];
+  function show(){
+    var h=bar()+'<p class="mut">Question '+L.s+' of '+L.qs.length+'</p><h1>'+q.q+'</h1><p class="mut">Tap the steps in the correct order.</p><div class="card">'+(pick.length?pick.map(function(k,n){return '<div>'+(n+1)+'. '+q.ord[k]+'</div>'}).join(""):'<span class="mut">Your order appears here.</span>')+'</div>';
+    idx.forEach(function(k){if(pick.indexOf(k)<0)h+='<button class="opt" data-k="'+k+'">'+q.ord[k]+'</button>'});
+    app.innerHTML=h+'<button class="link" id="clr">Clear</button>';
+    app.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){pick.push(+b.dataset.k);if(pick.length<q.ord.length)show();else grade()}});
+    document.getElementById("clr").onclick=function(){pick=[];show()};
+  }
+  function grade(){
+    var right=pick.every(function(k,n){return k===n});
+    if(right){L.ok++;unmiss(q);burst(10)}else{L.h--;miss(q)}buzz(right);
+    stats();
+    app.innerHTML=bar()+'<h1>'+q.q+'</h1><div class="card">'+q.ord.map(function(t,n){return '<div>'+(n+1)+'. '+t+'</div>'}).join("")+'</div>'+mood(right)+'<div class="fb '+(right?"ok":"bad")+'"><b>'+(right?"Correct.":"Not quite. This is the right order.")+'</b> '+q.e+'</div><button class="btn" id="next">'+(L.h<=0?"Continue":"Next")+'</button>';
+    document.getElementById("next").onclick=function(){L.s++;draw()};
+  }
+  show();
+}
+applySet();
+home();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){});
+</script>
+</body>
+</html>
